@@ -105,7 +105,7 @@ function showPanel(panelId) {
     document.getElementById("student-panel").style.display = "none";
     document.getElementById("warden-panel").style.display = "none";
     
-    document.getElementById(panelId).style.display = "block";
+    document.getElementById(panelId).style.display = (panelId === "auth-panel") ? "flex" : "block";
     window.scrollTo(0, 0);
 }
 

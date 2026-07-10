@@ -76,8 +76,24 @@ const stopPolling = () => {
     }
 }
 
+// --- Template Injection ---
+function injectTemplates() {
+    const header = document.getElementById("app-header");
+    const auth = document.getElementById("auth-panel");
+    const student = document.getElementById("student-panel");
+    const warden = document.getElementById("warden-panel");
+    const modals = document.getElementById("app-modals-container");
+
+    if (header) header.innerHTML = TEMPLATES.header;
+    if (auth) auth.innerHTML = TEMPLATES.auth;
+    if (student) student.innerHTML = TEMPLATES.student;
+    if (warden) warden.innerHTML = TEMPLATES.warden;
+    if (modals) modals.innerHTML = TEMPLATES.modals;
+}
+
 // --- Initialization ---
 document.addEventListener("DOMContentLoaded", () => {
+    injectTemplates();
     initDOMListeners();
     checkExistingSession();
     lucide.createIcons();

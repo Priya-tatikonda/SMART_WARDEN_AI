@@ -80,4 +80,5 @@ const stopPolling = () => {
 document.addEventListener("DOMContentLoaded", () => {
     initDOMListeners();
     checkExistingSession();
+    lucide.createIcons();
 });

@@ -1,5 +1,7 @@
 import re
 import difflib
+import os
+import csv
 
 # --- Labeled training dataset for dynamic ML training ---
 CATEGORY_DATA = [
@@ -83,19 +85,70 @@ class AIEngine:
             print("scikit-learn not found. Running HostelCare AI in Rule-based fallback mode.")
 
     def _train_models(self):
+        # Look for the dataset file
+        csv_filename = "hostel_complaints_dataset (1).csv"
+        if not os.path.exists(csv_filename):
+            csv_filename = "hostel_complaints_dataset.csv"
+
+        cat_texts = []
+        cat_labels = []
+        pri_texts = []
+        pri_labels = []
+
+        if os.path.exists(csv_filename):
+            print(f"Loading training data from {csv_filename}...")
+            try:
+                # Mapping of dataset categories to UI standard categories
+                cat_map = {
+                    "electrical": "Electrical",
+                    "wifi": "Electrical",
+                    "plumbing": "Plumbing",
+                    "cleanliness": "Sanitation",
+                    "sanitation": "Sanitation",
+                    "safety": "Security",
+                    "security": "Security",
+                    "food": "Sanitation"
+                }
+                
+                with open(csv_filename, mode='r', encoding='utf-8') as f:
+                    reader = csv.DictReader(f)
+                    for row in reader:
+                        text = row.get("complaint_text", "")
+                        category = row.get("category", "")
+                        priority = row.get("priority", "")
+                        
+                        if text:
+                            # Normalize text
+                            text_lower = text.lower()
+                            # Standardize category labels
+                            norm_cat = cat_map.get(category.lower(), category.capitalize())
+                            # Standardize priority labels
+                            norm_pri = "High" if priority.lower() == "critical" else priority.capitalize()
+                            
+                            cat_texts.append(text_lower)
+                            cat_labels.append(norm_cat)
+                            
+                            pri_texts.append(text_lower)
+                            pri_labels.append(norm_pri)
+            except Exception as e:
+                print(f"Error reading CSV: {e}. Falling back to default training data.")
+                cat_texts, cat_labels, pri_texts, pri_labels = [], [], [], []
+
+        # Fallback to hardcoded training data if CSV loading failed or was empty
+        if not cat_texts:
+            print("Using default hardcoded training dataset.")
+            cat_texts = [d[0] for d in CATEGORY_DATA]
+            cat_labels = [d[1] for d in CATEGORY_DATA]
+            pri_texts = [d[0] for d in PRIORITY_DATA]
+            pri_labels = [d[1] for d in PRIORITY_DATA]
+
         # 1. Train Category Classifier
-        cat_texts = [d[0] for d in CATEGORY_DATA]
-        cat_labels = [d[1] for d in CATEGORY_DATA]
-        
         self.category_vectorizer = TfidfVectorizer(lowercase=True, stop_words='english', ngram_range=(1, 2))
         x_cat = self.category_vectorizer.fit_transform(cat_texts)
         self.category_model = LogisticRegression(C=1.0)
         self.category_model.fit(x_cat, cat_labels)
 
         # 2. Train Priority Classifier
-        pri_texts = [d[0] for d in PRIORITY_DATA]
-        pri_labels = [d[1] for d in PRIORITY_DATA]
-        
         self.priority_vectorizer = TfidfVectorizer(lowercase=True, stop_words='english', ngram_range=(1, 2))
         x_pri = self.priority_vectorizer.fit_transform(pri_texts)
         self.priority_model = LogisticRegression(C=1.0)
